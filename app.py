@@ -1,3 +1,5 @@
+import io
+
 import streamlit as st
 import pandas as pd
 import plotly.graph_objects as go
@@ -27,6 +29,11 @@ C = {
     "red": "#E5484D",
 }
 PLOT_CFG = {"displayModeBar": False}
+
+ORDEM_MESES = {
+    "jan": 1, "fev": 2, "mar": 3, "abr": 4, "mai": 5, "jun": 6,
+    "jul": 7, "ago": 8, "set": 9, "out": 10, "nov": 11, "dez": 12,
+}
 
 
 def render_html(html_str: str):
@@ -67,8 +74,8 @@ def inject_css():
         h1,h2,h3,h4 { font-family:'Bricolage Grotesque',sans-serif !important; letter-spacing:-0.025em; color:var(--ink); }
         .block-container { max-width:1280px; padding-top:1.2rem; padding-bottom:2rem; }
 
-        /* limpa o "chrome" padrão do Streamlit */
-        #MainMenu, footer, [data-testid="stToolbar"], [data-testid="stDecoration"] { display:none !important; }
+        /* Limpa elementos padrão sem esconder o botão de abrir a sidebar */
+        #MainMenu, footer, [data-testid="stDecoration"] { display:none !important; }
         header[data-testid="stHeader"] { background:transparent; }
 
         /* ---------- Barra superior ---------- */
@@ -97,9 +104,9 @@ def inject_css():
         }
         .hero-sub { color:#C7DBD2; font-size:0.98rem; line-height:1.55; max-width:520px; margin:0; }
         .hero-chart { background:rgba(255,255,255,.045); border:1px solid rgba(167,243,208,.16); border-radius:18px; padding:1rem 1.1rem .5rem; backdrop-filter:blur(4px); }
-        .hero-chart-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.1rem; }
+        .hero-chart-head { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin-bottom:.1rem; }
         .hero-chart-head span:first-child { font-size:.82rem; color:#C7DBD2; }
-        .hero-chart-head span:last-child { font-family:'Bricolage Grotesque',sans-serif; font-weight:700; color:#FCD34D; font-size:.95rem; }
+        .hero-chart-head span:last-child { font-family:'Bricolage Grotesque',sans-serif; font-weight:700; color:#FCD34D; font-size:.9rem; }
 
         .hero-strip { display:grid; grid-template-columns:repeat(4,1fr); margin:2.2rem -2.6rem 0; border-top:1px solid rgba(167,243,208,.16); background:rgba(0,0,0,.18); }
         .hero-stat { padding:1.15rem 1.6rem; border-right:1px solid rgba(167,243,208,.12); }
@@ -112,7 +119,7 @@ def inject_css():
         .sec-head h3 { font-size:1.28rem; font-weight:700; margin:0; }
         .sec-head p { color:var(--muted); font-size:.88rem; margin:.15rem 0 0; max-width:760px; }
 
-        /* ---------- Faixa de indicadores (sem cards repetidos) ---------- */
+        /* ---------- Faixa de indicadores ---------- */
         .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; margin:.4rem 0 1.1rem; }
         .kpi { padding:1.05rem 1.3rem; border-right:1px solid var(--line); }
         .kpi:last-child { border-right:none; }
@@ -150,13 +157,15 @@ def inject_css():
         .l-body { padding:.2rem 1.4rem 1.2rem; display:grid; grid-template-columns:1fr 1fr; gap:1.6rem; background:var(--mint); font-size:.88rem; line-height:1.55; color:#244036; }
         .l-body h5 { font-family:'Inter',sans-serif; font-size:.78rem; font-weight:600; color:var(--emerald-d); margin:0 0 .25rem; }
 
-        /* ---------- Alerta ---------- */
+        /* ---------- Alerta e checklist ---------- */
         .alert { display:flex; gap:.9rem; background:#FFFBEB; border:1px solid #FDE68A; border-radius:16px; padding:1rem 1.3rem; color:#7C4A03; font-size:.9rem; line-height:1.5; margin:.3rem 0 1rem; }
         .alert .ic { font-size:1.3rem; line-height:1.2; }
         .checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:1rem; margin-top:.4rem; }
         .check { background:#fff; border:1px solid var(--line); border-radius:14px; padding:1rem 1.2rem; font-size:.86rem; line-height:1.5; color:#33473f; }
         .check b { display:block; font-family:'Bricolage Grotesque',sans-serif; font-size:.98rem; color:var(--ink); margin-bottom:.25rem; }
         .check b::before { content:"✓"; display:inline-grid; place-items:center; width:20px; height:20px; border-radius:6px; background:var(--emerald); color:#fff; font-size:.75rem; margin-right:.5rem; }
+
+        .note { display:flex; gap:.7rem; background:var(--mint); border:1px solid #A7F3D0; color:#14513d; border-radius:14px; padding:.75rem 1.1rem; font-size:.86rem; line-height:1.5; margin:.3rem 0 .9rem; }
 
         /* ---------- Streamlit: abas ---------- */
         .stTabs [data-baseweb="tab-list"] { gap:.2rem; border-bottom:1px solid var(--line); background:transparent; padding:0; }
@@ -174,7 +183,6 @@ def inject_css():
         .stButton > button:focus-visible, input:focus-visible { outline:3px solid rgba(16,185,129,.4) !important; outline-offset:2px; }
         section[data-testid="stSidebar"] { background:#fff; border-right:1px solid var(--line); }
         section[data-testid="stSidebar"] h3 { font-size:1rem; margin:.2rem 0 .6rem; }
-        div[data-baseweb="slider"] [role="slider"] { background:var(--emerald); box-shadow:0 0 0 4px rgba(16,185,129,.2); }
         [data-testid="stDataFrame"] { border:1px solid var(--line); border-radius:14px; overflow:hidden; }
         [data-testid="stExpander"] { border:1px solid var(--line); border-radius:14px; background:#fff; }
 
@@ -232,6 +240,10 @@ def kpis(itens: list):
     render_html(f'<div class="kpis">{html}</div>')
 
 
+def nota(texto: str):
+    render_html(f'<div class="note"><div>ℹ️</div><div>{texto}</div></div>')
+
+
 def legenda(itens: list):
     html = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in itens)
     render_html(f'<div class="chips">{html}</div>')
@@ -239,14 +251,14 @@ def legenda(itens: list):
 
 def sparkline_svg(valores, rotulos, idx_marca=None, w=560, h=190) -> str:
     pl, pr, pt, pb = 10, 10, 34, 28
-    vmin, vmax = 0, max(valores) * 1.08
+    vmin, vmax = 0, (max(valores) * 1.08) if valores and max(valores) > 0 else 1
     n = len(valores)
     xs = [pl + i * (w - pl - pr) / max(1, n - 1) for i in range(n)]
     ys = [pt + (1 - (v - vmin) / (vmax - vmin)) * (h - pt - pb) for v in valores]
     linha = " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{y:.1f}" for i, (x, y) in enumerate(zip(xs, ys)))
     area = f"{linha} L{xs[-1]:.1f},{h - pb} L{xs[0]:.1f},{h - pb} Z"
     marca = ""
-    if idx_marca is not None:
+    if idx_marca is not None and 0 <= idx_marca < n:
         mx, my = xs[idx_marca], ys[idx_marca]
         ancora = "end" if idx_marca > n * 0.6 else "start"
         tx = mx - 8 if ancora == "end" else mx + 8
@@ -275,8 +287,8 @@ def tema(fig: go.Figure, altura: int = 360) -> go.Figure:
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", color=C["muted"], size=12),
-        margin=dict(l=6, r=6, t=14, b=6),
-        legend=dict(orientation="h", y=1.14, x=0, bgcolor="rgba(0,0,0,0)"),
+        margin=dict(l=6, r=6, t=14 if fig.layout.showlegend is False else 72, b=6),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, bgcolor="rgba(0,0,0,0)"),
         hovermode="x unified",
         hoverlabel=dict(bgcolor=C["forest"], font_color="#fff", bordercolor=C["forest"], font_size=12),
         bargap=0.32,
@@ -287,7 +299,7 @@ def tema(fig: go.Figure, altura: int = 360) -> go.Figure:
 
 
 def grafico(fig: go.Figure):
-    st.plotly_chart(fig, use_container_width=True, config=PLOT_CFG)
+    st.plotly_chart(fig, width="stretch", config=PLOT_CFG)
 
 
 # ==============================================================================
@@ -297,7 +309,7 @@ def verificar_autenticacao() -> bool:
     if st.session_state.get("autenticado", False):
         return True
 
-    _, centro, _ = st.columns([1, 1.25, 1])
+    _, centro, _ = st.columns([1, 1.15, 1])
     with centro:
         render_html(
             f"""
@@ -308,12 +320,12 @@ def verificar_autenticacao() -> bool:
             </div>
             """
         )
-        senha = st.text_input(
-            "Senha de acesso", type="password", placeholder="Senha do projeto", label_visibility="collapsed"
-        )
-        c1, c2 = st.columns(2)
-        with c1:
-            if st.button("Entrar", use_container_width=True):
+        with st.form("form_login", border=False):
+            senha = st.text_input(
+                "Senha de acesso", type="password", placeholder="Senha do projeto", label_visibility="collapsed"
+            )
+            enviado = st.form_submit_button("Entrar no diagnóstico", width="stretch")
+            if enviado:
                 validas = {"nefron2026", "lumus2026", "nefron", "lumus"}
                 try:
                     if "APP_PASSWORD" in st.secrets:
@@ -325,16 +337,86 @@ def verificar_autenticacao() -> bool:
                     st.rerun()
                 else:
                     st.error("Senha incorreta. Use a senha que consta no relatório técnico.")
-        with c2:
-            if st.button("Modo apresentação", use_container_width=True):
-                st.session_state["autenticado"] = True
-                st.rerun()
     return False
 
 
 # ==============================================================================
 # 5. DADOS (JAN/2025 – NOV/2026)
 # ==============================================================================
+COLS_OBRIG = [
+    "Mês", "Demanda_Medida_441_kW", "Demanda_Injecao_Medida_441_kW",
+    "FP_441", "FP_429", "FP_Cruzeta", "Multa_Reativa_441_BRL",
+    "Consumo_Ponta_441_kWh", "Consumo_FPonta_441_kWh", "Consumo_429_kWh", "Consumo_Cruzeta_kWh",
+    "Fatura_441_BRL", "Fatura_429_BRL", "Fatura_Cruzeta_BRL",
+    "Geracao_Inv1_Cruzeta_kWh", "Geracao_Inv2_Cruzeta_kWh", "Geracao_Usina_Natal_kWh",
+    "Saldo_Creditos_SCEE_kWh",
+]
+CONSTANTES = {"Demanda_Contratada_441_kW": 155, "Demanda_Proposta_441_kW": 140, "Demanda_Injecao_Proposta_kW": 11}
+
+
+def chave_mes(mes_str: str) -> tuple:
+    parte_m, parte_a = mes_str.split("/")
+    return (int("20" + parte_a), ORDEM_MESES.get(parte_m.lower(), 0))
+
+
+def calcular_derivados(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["Consumo_Total_Global_kWh"] = df["Consumo_Ponta_441_kWh"] + df["Consumo_FPonta_441_kWh"] + df["Consumo_429_kWh"] + df["Consumo_Cruzeta_kWh"]
+    df["Geracao_Cruzeta_Total_kWh"] = df["Geracao_Inv1_Cruzeta_kWh"] + df["Geracao_Inv2_Cruzeta_kWh"]
+    df["Geracao_Solar_Global_kWh"] = df["Geracao_Cruzeta_Total_kWh"] + df["Geracao_Usina_Natal_kWh"]
+    df["Fatura_Total_Global_BRL"] = df["Fatura_441_BRL"] + df["Fatura_429_BRL"] + df["Fatura_Cruzeta_BRL"]
+    df["Perda_Inv2_kWh"] = (df["Geracao_Inv1_Cruzeta_kWh"] - df["Geracao_Inv2_Cruzeta_kWh"]).clip(lower=0)
+    return df
+
+
+def ler_upload(arquivo):
+    """Lê .csv/.xlsx e valida. Retorna (DataFrame, None) ou (None, mensagem de erro)."""
+    try:
+        if arquivo.name.lower().endswith(".csv"):
+            bruto = arquivo.getvalue().decode("utf-8-sig")
+            sep = ";" if bruto.count(";") >= bruto.count(",") else ","
+            up = pd.read_csv(io.StringIO(bruto), sep=sep, decimal="," if sep == ";" else ".")
+        else:
+            up = pd.read_excel(arquivo)
+    except Exception as e:
+        return None, f"Não consegui ler o arquivo ({e.__class__.__name__}). Use o modelo CSV da barra lateral."
+    up.columns = [str(c).strip() for c in up.columns]
+    faltam = [c for c in COLS_OBRIG if c not in up.columns]
+    if faltam:
+        return None, "Faltam colunas: " + ", ".join(faltam[:5]) + (" …" if len(faltam) > 5 else "") + ". Baixe o modelo para ver o formato."
+    up["Mês"] = up["Mês"].astype(str).str.strip()
+    ruins = up.loc[~up["Mês"].str.match(r"^[A-Za-zçÇ]{3}/\d{2}$"), "Mês"].tolist()
+    if ruins:
+        return None, f"Mês fora do formato 'Jan/26': {ruins[:3]}"
+    up["Mês"] = up["Mês"].str.capitalize()
+    for c in COLS_OBRIG[1:]:
+        up[c] = pd.to_numeric(up[c], errors="coerce")
+    up = up.dropna(subset=COLS_OBRIG)
+    if up.empty:
+        return None, "Nenhuma linha completa encontrada: todas têm células vazias ou não numéricas."
+    return up[COLS_OBRIG], None
+
+
+def mesclar(base: pd.DataFrame, up: pd.DataFrame):
+    """Meses que já existem são atualizados; meses novos entram em ordem cronológica."""
+    up = up.drop_duplicates("Mês", keep="last")
+    existentes = set(base["Mês"])
+    novos = [m for m in up["Mês"] if m not in existentes]
+    atualizados = int(up["Mês"].isin(existentes).sum())
+    b = base.set_index("Mês").copy()
+    b = b.reindex(list(b.index) + novos)
+    b.update(up.set_index("Mês"))
+    for c, v in CONSTANTES.items():
+        b[c] = b[c].fillna(v)
+    res = b.reset_index()
+    res = res.iloc[sorted(range(len(res)), key=lambda i: chave_mes(res["Mês"].iloc[i]))].reset_index(drop=True)
+    return calcular_derivados(res), len(novos), atualizados
+
+
+def modelo_csv(base: pd.DataFrame) -> bytes:
+    return base[COLS_OBRIG].to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig")
+
+
 @st.cache_data
 def carregar_dados():
     meses = [
@@ -398,11 +480,7 @@ def carregar_dados():
         "Geracao_Inv1_Cruzeta_kWh": inv1, "Geracao_Inv2_Cruzeta_kWh": inv2,
         "Geracao_Usina_Natal_kWh": natal, "Saldo_Creditos_SCEE_kWh": saldo,
     })
-    df["Consumo_Total_Global_kWh"] = df["Consumo_Ponta_441_kWh"] + df["Consumo_FPonta_441_kWh"] + df["Consumo_429_kWh"] + df["Consumo_Cruzeta_kWh"]
-    df["Geracao_Cruzeta_Total_kWh"] = df["Geracao_Inv1_Cruzeta_kWh"] + df["Geracao_Inv2_Cruzeta_kWh"]
-    df["Geracao_Solar_Global_kWh"] = df["Geracao_Cruzeta_Total_kWh"] + df["Geracao_Usina_Natal_kWh"]
-    df["Fatura_Total_Global_BRL"] = df["Fatura_441_BRL"] + df["Fatura_429_BRL"] + df["Fatura_Cruzeta_BRL"]
-    df["Perda_Inv2_kWh"] = (df["Geracao_Inv1_Cruzeta_kWh"] - df["Geracao_Inv2_Cruzeta_kWh"]).clip(lower=0)
+    df = calcular_derivados(df)
 
     frentes = pd.DataFrame([
         {"Frente": "Demanda ativa", "Unidade": "Tirol — Rua Açu 441",
@@ -458,51 +536,72 @@ inject_css()
 if not verificar_autenticacao():
     st.stop()
 
-df, df_frentes, df_inc = carregar_dados()
+df_base, df_frentes, df_inc = carregar_dados()
 
-COL_FATURA = {
-    "Consolidado (3 unidades)": "Fatura_Total_Global_BRL",
-    "Tirol — Rua Açu 441 (Grupo A)": "Fatura_441_BRL",
-    "Tirol — Rua Açu 429": "Fatura_429_BRL",
-    "Cruzeta (Polo UNISOL PB)": "Fatura_Cruzeta_BRL",
+UNIDADES = {
+    "Consolidado (3 unidades)": ("Fatura_Total_Global_BRL", "all"),
+    "Tirol — Rua Açu 441 (Grupo A)": ("Fatura_441_BRL", "441"),
+    "Tirol — Rua Açu 429": ("Fatura_429_BRL", "429"),
+    "Cruzeta (Polo UNISOL PB)": ("Fatura_Cruzeta_BRL", "Cruzeta"),
 }
+UCS_FRENTE = {
+    "Demanda ativa": ["441"], "Demanda de injeção": ["441"], "Fator de potência e capacitores": ["441"],
+    "Reordenamento do rateio SCEE": ["441", "429", "Cruzeta"], "Recuperação do Inversor 2": ["Cruzeta"],
+    "Auditoria e contestação Cosern": ["441", "429", "Cruzeta"],
+}
+df_frentes = df_frentes.assign(UCs=df_frentes["Frente"].map(UCS_FRENTE))
 
-# ---------------- Barra lateral ----------------
+# ---------------- Barra lateral (apenas filtros e base de dados) ----------------
 with st.sidebar:
     render_html(logo_html())
     st.markdown("&nbsp;")
-    st.markdown("### Filtros")
-    unidade = st.selectbox("Unidade consumidora", list(COL_FATURA.keys()))
-    anos = st.multiselect("Período", ["2025", "2026"], default=["2025", "2026"])
+    box_filtros = st.container()
+    box_dados = st.container()
 
-    st.markdown("### Simulador")
-    dem_sim = st.slider("Demanda ativa contratada — 441 (kW)", 120, 165, 140, 1,
-                        help="Atual: 155 kW · Recomendado: 140 kW")
-    inj_sim = st.slider("Demanda de injeção — 441 (kW)", 0, 20, 11, 1,
-                        help="Atual: 0 kW · Recomendado: 11 kW")
-    rec_inv2 = st.slider("Recuperação do Inversor 2 (%)", 0, 100, 100, 10,
-                         help="Quanto da perda de geração do Inversor 2 (UNISOL PB 324 kWp) será recuperado")   
-
+df = df_base
+with box_dados:
     st.markdown("### Dados")
-    upload = st.file_uploader("Atualizar base (.xlsx ou .csv)", type=["xlsx", "csv"],
-                              help="Opcional: planilha atualizada de faturas Cosern ou iSolarCloud.")
+    upload = st.file_uploader(
+        "Atualizar base (.xlsx ou .csv)", type=["xlsx", "csv"],
+        help="Meses que já existem são atualizados e meses novos são acrescentados. Use o modelo abaixo.",
+    )
     if upload is not None:
-        st.success(f"Arquivo '{upload.name}' carregado na sessão.")
-    if st.button("Bloquear tela", use_container_width=True):
+        df_up, erro = ler_upload(upload)
+        if erro:
+            st.error(erro)
+        else:
+            df, n_novos, n_atual = mesclar(df_base, df_up)
+            st.success(f"{n_atual} meses atualizados e {n_novos} novos a partir de '{upload.name}'.")
+    st.download_button("Baixar modelo da planilha (CSV)", data=modelo_csv(df_base),
+                       file_name="modelo_base_lumus.csv", mime="text/csv", width="stretch")
+    if st.button("Bloquear tela", width="stretch"):
         st.session_state["autenticado"] = False
         st.rerun()
 
+with box_filtros:
+    st.markdown("### Filtros")
+    unidade = st.selectbox("Unidade consumidora", list(UNIDADES.keys()))
+    anos_disp = sorted({"20" + m[-2:] for m in df["Mês"]})
+    anos = st.multiselect("Período", anos_disp, default=anos_disp)
+
+col_f, key = UNIDADES[unidade]
 if anos:
     suf = tuple(f"/{a[-2:]}" for a in anos)
     dff = df[df["Mês"].str.endswith(suf)].copy()
 else:
     dff = df.copy()
 dff = dff.reset_index(drop=True)
+periodo_txt = f"{df['Mês'].iloc[0]} – {df['Mês'].iloc[-1]}"
+
+if key == "all":
+    df_fr_sel, df_inc_sel = df_frentes, df_inc
+else:
+    df_fr_sel = df_frentes[df_frentes["UCs"].apply(lambda u: key in u)]
+    df_inc_sel = df_inc[df_inc["Unidade"].str.contains(key)]
 
 # ---------------- Métricas do hero ----------------
 economia_total = df_frentes["Economia"].sum()
 frentes_sem_custo = int(df_frentes["Investimento"].str.startswith("R$ 0,00").sum())
-col_f = COL_FATURA[unidade]
 serie = dff[col_f].tolist()
 meses_s = dff["Mês"].tolist()
 variacao = (serie[-1] / serie[0] - 1) * 100 if len(serie) > 1 and serie[0] else 0
@@ -517,7 +616,7 @@ render_html(
     f"""
     <div class="topbar">
         {logo_html()}
-        <div class="topbar-meta">Relatório técnico · <b>Jan/2025 – Nov/2026</b> · Natal e Cruzeta/RN</div>
+        <div class="topbar-meta">Relatório técnico · <b>{periodo_txt}</b> · Natal e Cruzeta/RN</div>
     </div>
     <section class="hero">
         <div class="hero-grid">
@@ -527,7 +626,10 @@ render_html(
                 <p class="hero-sub">{len(df_frentes)} frentes de ação, {frentes_sem_custo} delas sem investimento: ajuste de contrato, correção do fator de potência, rateio dos créditos solares e contestação de cobranças da Cosern.</p>
             </div>
             <div class="hero-chart">
-                <div class="hero-chart-head"><span>Fatura mensal · {unidade.split(' (')[0]}</span><span>{variacao:+.0f}% no período</span></div>
+                <div class="hero-chart-head">
+                    <span>Fatura mensal · {unidade.split(' (')[0]}</span>
+                    <span>{brl0(serie[0])} → {brl0(serie[-1])} ({variacao:+.0f}%)</span>
+                </div>
                 {sparkline_svg(serie, meses_s, idx_zero)}
             </div>
         </div>
@@ -554,10 +656,15 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # ABA 1 — PLANO DE AÇÃO
 # ==============================================================================
 with tab1:
-    secao("Seis frentes, ordenadas por impacto",
-          "Toque em uma frente para ver o diagnóstico, a ação recomendada e o investimento necessário.")
+    ordenado = df_fr_sel.sort_values("Economia", ascending=False)
+    sel_total = ordenado["Economia"].sum()
+    if key == "all":
+        secao("Seis frentes, ordenadas por impacto",
+              "Toque em uma frente para ver o diagnóstico, a ação recomendada e o investimento necessário.")
+    else:
+        secao(f"{len(ordenado)} de {len(df_frentes)} frentes se aplicam a esta unidade",
+              f"Economia anual somada: {brl(sel_total)}. Toque em uma frente para ver os detalhes.")
 
-    ordenado = df_frentes.sort_values("Economia", ascending=False)
     maximo = ordenado["Economia"].max()
     linhas = ""
     for _, r in ordenado.iterrows():
@@ -585,14 +692,14 @@ with tab1:
             measure=["relative"] * len(ordenado) + ["total"],
             x=list(ordenado["Frente"]) + ["Total anual"],
             y=list(ordenado["Economia"]) + [0],
-            text=[brl0(v) for v in ordenado["Economia"]] + [brl0(economia_total)],
+            text=[brl0(v) for v in ordenado["Economia"]] + [brl0(sel_total)],
             textposition="outside",
             connector=dict(line=dict(color=C["line"], width=1)),
             increasing=dict(marker=dict(color=C["emerald"])),
             totals=dict(marker=dict(color=C["forest"])),
             hoverinfo="x+text",
         ))
-        wf.update_yaxes(range=[0, economia_total * 1.14], tickprefix="R$ ", tickformat=",.0f")
+        wf.update_yaxes(range=[0, sel_total * 1.14], tickprefix="R$ ", tickformat=",.0f")
         wf.update_layout(showlegend=False, hovermode="closest")
         grafico(tema(wf, 380))
 
@@ -600,53 +707,51 @@ with tab1:
 # ABA 2 — DEMANDA E TARIFA (UC 441)
 # ==============================================================================
 with tab2:
-    TARIFA_KW = 28.50
-    TOLERANCIA = 1.05
-    limite = dem_sim * TOLERANCIA
-    economia_mensal = max(0.0, (155 - dem_sim) * TARIFA_KW)
-    exced = (dff["Demanda_Medida_441_kW"] - dem_sim).clip(lower=0)
-    penalidade = exced[dff["Demanda_Medida_441_kW"] > limite].sum() * (TARIFA_KW * 2) / max(1, len(dff))
-    economia_liq = (economia_mensal - penalidade) * 12
+    if key not in ("all", "441"):
+        nota("Esta aba trata apenas da UC Rua Açu 441, a única do Grupo A. Os dados abaixo não mudam com a unidade selecionada.")
+
+    DEM_PROPOSTA = 140
+    INJ_PROPOSTA = 11
+    LIMITE_TOLERANCIA = DEM_PROPOSTA * 1.05
     pico = int(dff["Demanda_Medida_441_kW"].max())
-    meses_acima = int((dff["Demanda_Medida_441_kW"] > limite).sum())
+    inj_max = float(dff["Demanda_Injecao_Medida_441_kW"].max())
 
     secao("Demanda contratada na Rua Açu 441",
           f"Grupo A, horossazonal verde. O pico medido foi de {pico} kW, mas a contratação é de 155 kW: a folga é paga todo mês. "
           "Sem contrato de injeção, o fluxo reverso também gera cobrança.")
 
     kpis([
-        (f"{dem_sim} kW", "Demanda simulada", f"Limite sem multa (+5%): {num(limite)} kW"),
-        (brl0(economia_liq), "Impacto anual líquido", "Comparado ao contrato atual de 155 kW",
-         "" if economia_liq >= 0 else "bad"),
-        (str(meses_acima), "Meses com ultrapassagem", "No cenário simulado", "bad" if meses_acima else ""),
-        (f"{inj_sim} kW", "Injeção simulada", "Fluxo reverso máximo medido: 11,0 kW"),
+        ("155 → 140 kW", "Demanda ativa proposta", f"Pico histórico: {pico} kW · Limite (+5%): {num(LIMITE_TOLERANCIA)} kW"),
+        ("R$ 14.820", "Economia anual (ativa)", "Redução de 15 kW ociosos na UC 441"),
+        ("0 → 11 kW", "Demanda de injeção proposta", f"Fluxo reverso máximo medido: {num(inj_max)} kW"),
+        ("R$ 6.930,48", "Economia anual (injeção)", "Elimina cobrança por fluxo reverso na rede"),
     ])
 
     with st.container(border=True):
-        cores = [C["red"] if d > limite else C["amber"] if d > dem_sim else C["emerald"]
+        cores = [C["red"] if d > LIMITE_TOLERANCIA else C["amber"] if d > DEM_PROPOSTA else C["emerald"]
                  for d in dff["Demanda_Medida_441_kW"]]
         fig = go.Figure()
         fig.add_trace(go.Bar(x=dff["Mês"], y=dff["Demanda_Medida_441_kW"], name="Demanda medida",
                              marker_color=cores, hovertemplate="%{y} kW"))
         fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Demanda_Contratada_441_kW"], name="Contratada hoje (155 kW)",
                                  line=dict(color=C["red"], width=2, dash="dash"), hovertemplate="%{y} kW"))
-        fig.add_trace(go.Scatter(x=dff["Mês"], y=[dem_sim] * len(dff), name=f"Proposta ({dem_sim} kW)",
+        fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Demanda_Proposta_441_kW"], name="Proposta LUMUS (140 kW)",
                                  line=dict(color=C["forest"], width=3), hovertemplate="%{y} kW"))
         i_pico = int(dff["Demanda_Medida_441_kW"].idxmax())
         fig.add_annotation(x=dff["Mês"][i_pico], y=pico, text=f"Pico: {pico} kW", showarrow=True, arrowhead=0,
                            ay=-34, font=dict(size=11, color=C["forest"]), arrowcolor=C["forest"])
         fig.update_yaxes(title="kW", range=[0, 175])
-        legenda([(C["emerald"], "Dentro da proposta"), (C["amber"], "Acima do contrato proposto, dentro da tolerância"),
+        legenda([(C["emerald"], "Dentro da proposta (≤ 140 kW)"), (C["amber"], "Faixa de tolerância (+5% até 147 kW)"),
                  (C["red"], "Multa de ultrapassagem")])
         grafico(tema(fig, 380))
 
     secao("Demanda de injeção (geração distribuída)",
-          "Fluxo reverso registrado na rede em cada mês, comparado com o contrato proposto.")
+          "Fluxo reverso registrado na rede em cada mês, comparado com o contrato proposto de 11 kW.")
     with st.container(border=True):
         fig = go.Figure()
         fig.add_trace(go.Bar(x=dff["Mês"], y=dff["Demanda_Injecao_Medida_441_kW"], name="Injeção registrada",
                              marker_color=C["emerald_l"], hovertemplate="%{y} kW"))
-        fig.add_trace(go.Scatter(x=dff["Mês"], y=[inj_sim] * len(dff), name=f"Contrato proposto ({inj_sim} kW)",
+        fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Demanda_Injecao_Proposta_kW"], name="Contrato proposto (11 kW)",
                                  line=dict(color=C["forest"], width=2.5, dash="dot"), hovertemplate="%{y} kW"))
         fig.update_yaxes(title="kW", range=[0, 15])
         grafico(tema(fig, 300))
@@ -655,6 +760,8 @@ with tab2:
 # ABA 3 — FATOR DE POTÊNCIA
 # ==============================================================================
 with tab3:
+    if key in ("429", "Cruzeta"):
+        nota("O gráfico de fator de potência mostra a unidade selecionada. O alerta, as multas e a economia se referem à UC Rua Açu 441.")
     fp_min = dff["FP_441"].min()
     multa_total = dff["Multa_Reativa_441_BRL"].sum()
     render_html(
@@ -677,9 +784,11 @@ with tab3:
         with st.container(border=True):
             fig = go.Figure()
             fig.add_hrect(y0=0.84, y1=0.92, fillcolor=C["red"], opacity=0.06, line_width=0)
-            for col, nome, cor, larg in [("FP_441", "Rua Açu 441", C["red"], 3),
-                                         ("FP_429", "Rua Açu 429", C["emerald"], 2),
-                                         ("FP_Cruzeta", "Cruzeta", C["forest"], 2)]:
+            for col, nome, cor, larg, k in [("FP_441", "Rua Açu 441", C["red"], 3, "441"),
+                                            ("FP_429", "Rua Açu 429", C["emerald"], 2, "429"),
+                                            ("FP_Cruzeta", "Cruzeta", C["forest"], 2, "Cruzeta")]:
+                if key not in ("all", k):
+                    continue
                 fig.add_trace(go.Scatter(x=dff["Mês"], y=dff[col], mode="lines+markers", name=nome,
                                          line=dict(color=cor, width=larg), marker=dict(size=5),
                                          hovertemplate="%{y:.2f}"))
@@ -687,7 +796,7 @@ with tab3:
                           annotation_text="Mínimo ANEEL: 0,92", annotation_position="top left",
                           annotation_font=dict(size=11, color=C["forest"]))
             fig.update_yaxes(range=[0.84, 0.98], tickformat=".2f")
-            grafico(tema(fig, 360))
+            grafico(tema(fig, 410))
     with c2:
         secao("Multa mensal por reativo", "UC 441, em reais.")
         with st.container(border=True):
@@ -695,7 +804,7 @@ with tab3:
                                    hovertemplate="R$ %{y:,.0f}"))
             fig.update_yaxes(tickprefix="R$ ", tickformat=",.0f")
             fig.update_layout(showlegend=False)
-            grafico(tema(fig, 360))
+            grafico(tema(fig, 410))
 
     secao("Checklist da vistoria no banco de capacitores")
     render_html(
@@ -713,13 +822,15 @@ with tab3:
 # ABA 4 — USINAS E CRÉDITOS SCEE
 # ==============================================================================
 with tab4:
+    if key in ("441", "429"):
+        nota("O comparativo entre inversores é da usina de Cruzeta (324 kWp). O saldo de créditos SCEE é compartilhado pelas três unidades.")
     secao("Dois problemas explicam a alta das faturas",
           "A telemetria do iSolarCloud mostra o Inversor 2 de Cruzeta rendendo bem menos que o Inversor 1, "
           "e o saldo de créditos SCEE chegou a zero em " + mes_zero + ".")
 
     c1, c2 = st.columns(2)
     with c1:
-        secao("Inversor 1 × Inversor 2 · Cruzeta (324 kWp)", "A área colorida é a geração perdida.")
+        secao("Inversor 1 × Inversor 2 · Cruzeta (324 kWp)", "A área sombreada representa a geração perdida no Inversor 2.")
         with st.container(border=True):
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Geracao_Inv1_Cruzeta_kWh"], name="Inversor 1 (referência)",
@@ -729,21 +840,16 @@ with tab4:
                                      mode="lines", line=dict(color=C["red"], width=3),
                                      fill="tonexty", fillcolor="rgba(245,158,11,.20)",
                                      hovertemplate="%{y:,.0f} kWh"))
-            if rec_inv2 > 0:
-                rec = dff["Geracao_Inv2_Cruzeta_kWh"] + dff["Perda_Inv2_kWh"] * rec_inv2 / 100
-                fig.add_trace(go.Scatter(x=dff["Mês"], y=rec, name=f"Inversor 2 recuperado ({rec_inv2}%)",
-                                         mode="lines", line=dict(color=C["forest"], width=2.2, dash="dash"),
-                                         hovertemplate="%{y:,.0f} kWh"))
             fig.update_yaxes(title="kWh/mês", tickformat=",.0f")
-            grafico(tema(fig, 360))
+            grafico(tema(fig, 410))
     with c2:
-        secao("Créditos SCEE × fatura consolidada", "O saldo acaba e a fatura sobe.")
+        secao("Créditos SCEE × fatura", "O saldo acumulado esgota e a fatura sobe na unidade selecionada.")
         with st.container(border=True):
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Saldo_Creditos_SCEE_kWh"], name="Saldo de créditos (kWh)",
                                      mode="lines", fill="tozeroy", fillcolor="rgba(16,185,129,.22)",
                                      line=dict(color=C["emerald_d"], width=2.5), hovertemplate="%{y:,.0f} kWh"))
-            fig.add_trace(go.Scatter(x=dff["Mês"], y=dff["Fatura_Total_Global_BRL"], name="Fatura consolidada (R$)",
+            fig.add_trace(go.Scatter(x=dff["Mês"], y=dff[col_f], name=f"Fatura · {unidade.split(' (')[0]} (R$)",
                                      mode="lines+markers", yaxis="y2", line=dict(color=C["amber"], width=3),
                                      marker=dict(size=5), hovertemplate="R$ %{y:,.0f}"))
             if idx_zero is not None:
@@ -753,66 +859,65 @@ with tab4:
                                    xanchor="left", yanchor="bottom", font=dict(size=11, color=C["red"]))
             fig.update_layout(yaxis=dict(title="kWh", tickformat=",.0f"),
                               yaxis2=dict(title="R$", overlaying="y", side="right", showgrid=False,
-                                          tickformat=",.0f", zeroline=False))
-            grafico(tema(fig, 360))
+                                          tickformat=",.0f", zeroline=False, rangemode="tozero"))
+            grafico(tema(fig, 410))
 
-    secao("Consumo × geração solar", "Consolidado das três unidades, em kWh por mês.")
+    if key == "441":
+        s_cons, n_cons = dff["Consumo_Ponta_441_kWh"] + dff["Consumo_FPonta_441_kWh"], "Consumo UC 441"
+        s_ger, n_ger = dff["Geracao_Usina_Natal_kWh"], "Geração local (Usina Natal)"
+    elif key == "429":
+        s_cons, n_cons = dff["Consumo_429_kWh"], "Consumo UC 429"
+        s_ger, n_ger = dff["Geracao_Usina_Natal_kWh"], "Geração local (Usina Natal)"
+    elif key == "Cruzeta":
+        s_cons, n_cons = dff["Consumo_Cruzeta_kWh"], "Consumo Cruzeta"
+        s_ger, n_ger = dff["Geracao_Cruzeta_Total_kWh"], "Geração Usina Cruzeta (324 kWp)"
+    else:
+        s_cons, n_cons = dff["Consumo_Total_Global_kWh"], "Consumo (3 UCs)"
+        s_ger, n_ger = dff["Geracao_Solar_Global_kWh"], "Geração (Cruzeta + Natal)"
+    secao("Consumo × geração solar",
+          "Em kWh por mês. As unidades de Tirol são complementadas pelo rateio remoto da Usina UNISOL PB (Cruzeta).")
     with st.container(border=True):
         fig = go.Figure()
-        fig.add_trace(go.Bar(x=dff["Mês"], y=dff["Consumo_Total_Global_kWh"], name="Consumo (3 UCs)",
+        fig.add_trace(go.Bar(x=dff["Mês"], y=s_cons, name=n_cons,
                              marker_color=C["forest"], hovertemplate="%{y:,.0f} kWh"))
-        fig.add_trace(go.Bar(x=dff["Mês"], y=dff["Geracao_Solar_Global_kWh"], name="Geração (Cruzeta + Natal)",
+        fig.add_trace(go.Bar(x=dff["Mês"], y=s_ger, name=n_ger,
                              marker_color=C["emerald"], hovertemplate="%{y:,.0f} kWh"))
         fig.update_layout(barmode="group")
         fig.update_yaxes(tickformat=",.0f")
         grafico(tema(fig, 340))
 
-    secao("Simulador de rateio SCEE", "Priorize a compensação no posto de ponta. Os percentuais precisam somar 100%.")
-    r1, r2, r3 = st.columns(3)
-    with r1:
-        p441 = st.number_input("Rua Açu 441 (ponta) — %", 0, 100, 62)
-    with r2:
-        pcru = st.number_input("Cruzeta — %", 0, 100, 23)
-    with r3:
-        p429 = st.number_input("Rua Açu 429 — %", 0, 100, 15)
-    soma = p441 + pcru + p429
-    cd, ct = st.columns([1, 1.3])
-    with cd:
-        with st.container(border=True):
-            fig = go.Figure(go.Pie(labels=["Rua Açu 441", "Cruzeta", "Rua Açu 429"], values=[p441, pcru, p429],
-                                   hole=0.68, sort=False, marker=dict(colors=[C["forest"], C["emerald"], C["emerald_l"]],
-                                                                      line=dict(color="#fff", width=3)),
-                                   textinfo="percent", hoverinfo="label+percent"))
-            fig.add_annotation(text=f"<b>{soma}%</b>", showarrow=False, font=dict(size=22, color=C["ink"]))
-            fig.update_layout(showlegend=True, hovermode="closest")
-            grafico(tema(fig, 260))
-    with ct:
-        if soma != 100:
-            st.warning(f"A soma está em **{soma}%**. Ajuste para totalizar **100%**.")
-        else:
-            st.success(f"Rateio validado: **{p441}%** na Rua Açu 441, **{pcru}%** em Cruzeta e **{p429}%** na Rua Açu 429. "
-                       "Economia estimada da frente: **R$ 15.200,00 por ano**.")
+    secao("Reordenamento recomendado do rateio SCEE",
+          "Direcionamento prioritário dos créditos gerados para abater o consumo de Ponta da UC Rua Açu 441.")
+    render_html(
+        """
+        <div class="checks">
+            <div class="check"><b>Prioridade 1 · Rua Açu 441 (Posto de Ponta)</b>Abater integralmente a energia de Ponta, onde a tarifa da Cosern tem o maior custo por kWh.</div>
+            <div class="check"><b>Prioridade 2 · Demais UCs (Cruzeta e Rua Açu 429)</b>Distribuir o excedente após a cobertura da Ponta, maximizando o retorno financeiro por crédito compensado.</div>
+            <div class="check"><b>Impacto financeiro · R$ 15.200,00/ano</b>Redução imediata na fatura mensal apenas com o protocolo de reordenamento junto à distribuidora.</div>
+        </div>
+        """
+    )
 
 # ==============================================================================
 # ABA 5 — FATURAS E EXPORTAÇÃO
 # ==============================================================================
 with tab5:
-    total_aud = df_inc["Valor (R$)"].sum()
+    total_aud = df_inc_sel["Valor (R$)"].sum()
     secao("Cobranças passíveis de contestação junto à Neoenergia Cosern",
           "Lançamentos atípicos, falhas de compensação SCEE e parcelamentos sem justificativa desde 2025.")
     kpis([
-        (brl(total_aud), "Valor auditado", f"{len(df_inc)} ocorrências"),
-        (str(int(df_inc["Status"].str.startswith("Contestação").sum())), "Contestações formais recomendadas", "Protocolo junto à Cosern"),
+        (brl(total_aud), "Valor auditado", f"{len(df_inc_sel)} ocorrências"),
+        (str(int(df_inc_sel["Status"].str.startswith("Contestação").sum())), "Contestações formais recomendadas", "Protocolo junto à Cosern"),
     ])
     st.dataframe(
-        df_inc, use_container_width=True, hide_index=True,
+        df_inc_sel, width="stretch", hide_index=True,
         column_config={
             "Valor (R$)": st.column_config.NumberColumn(format="R$ %.2f"),
             "Descrição": st.column_config.TextColumn(width="large"),
         },
     )
-    with st.expander("Base histórica consolidada (jan/2025 – nov/2026)"):
-        st.dataframe(dff, use_container_width=True, hide_index=True)
+    with st.expander(f"Base histórica consolidada ({periodo_txt})"):
+        st.dataframe(dff, width="stretch", hide_index=True)
 
     st.download_button(
         "Baixar base consolidada (CSV)",
