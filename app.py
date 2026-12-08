@@ -9,7 +9,7 @@ import plotly.graph_objects as go
 # ==============================================================================
 st.set_page_config(
     page_title="Clínica Néfron | LUMUS Engenharia Elétrica",
-    page_icon="⚡",
+    page_icon="🔋",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -45,11 +45,18 @@ PLOTLY_PALETTE = [
     "#EF4444",  # Vermelho (Crítico / Multa)
 ]
 
+
+def render_html(html_str: str):
+    """Remove indentação e linhas vazias para impedir o Markdown do Streamlit de renderizar HTML como bloco de código."""
+    limpo = "\n".join(linha.lstrip() for linha in html_str.splitlines() if linha.strip())
+    st.markdown(limpo, unsafe_allow_html=True)
+
+
 # ==============================================================================
 # 2. ESTILOS CSS E COMPONENTES VISUAIS LUMUS ENGENHARIA
 # ==============================================================================
 def inject_lumus_css():
-    st.markdown(
+    render_html(
         """
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap');
@@ -75,13 +82,11 @@ def inject_lumus_css():
             max-width: 1320px;
         }
 
-        /* Sidebar limpa no padrão Lumus */
         section[data-testid="stSidebar"] {
             background-color: #FFFFFF;
             border-right: 1px solid #E2E8F0;
         }
 
-        /* Barra Superior / Hero Institucional */
         .lumus-hero {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
@@ -130,7 +135,6 @@ def inject_lumus_css():
             max-width: 740px;
         }
 
-        /* Cards KPI Verde Menta (estilo Hero do site Lumus) */
         .lumus-mint-card {
             background: #ECFDF5;
             border: 1px solid #A7F3D0;
@@ -167,7 +171,6 @@ def inject_lumus_css():
             margin-top: 0.35rem;
         }
 
-        /* Card Branco Padrão */
         .lumus-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
@@ -183,7 +186,6 @@ def inject_lumus_css():
             box-shadow: 0 12px 24px -8px rgba(16, 185, 129, 0.14);
         }
 
-        /* Card de Frente do Plano de Ação */
         .lumus-front-card {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
@@ -234,7 +236,6 @@ def inject_lumus_css():
             line-height: 1.45;
         }
 
-        /* Faixa Verde Esmeralda de Destaque (Cases de Sucesso) */
         .lumus-case-banner {
             background: #10B981;
             color: #FFFFFF;
@@ -247,7 +248,6 @@ def inject_lumus_css():
             margin: 0.75rem 0 1rem 0;
         }
 
-        /* Banner de Alerta Técnico */
         .lumus-alert-banner {
             background: #FFFBEB;
             border: 1px solid #FDE68A;
@@ -259,7 +259,6 @@ def inject_lumus_css():
             margin: 0.75rem 0 1rem 0;
         }
 
-        /* Seção Verde Floresta Profundo ("Lumus em Números") */
         .lumus-forest-section {
             background: radial-gradient(circle at top right, #0A4231 0%, #062E22 65%, #042118 100%);
             border-radius: 18px;
@@ -316,7 +315,6 @@ def inject_lumus_css():
             margin-top: 0.25rem;
         }
 
-        /* Tags / Pills */
         .lumus-tag {
             display: inline-block;
             background: #ECFDF5;
@@ -329,7 +327,6 @@ def inject_lumus_css():
             margin-bottom: 0.35rem;
         }
 
-        /* Abas do Streamlit no padrão Lumus */
         .stTabs [data-baseweb="tab-list"] {
             gap: 0.45rem;
             background-color: #FFFFFF;
@@ -350,7 +347,6 @@ def inject_lumus_css():
             color: #FFFFFF !important;
         }
 
-        /* Botões principais */
         .stButton > button, .stDownloadButton > button {
             background-color: #10B981;
             color: #FFFFFF;
@@ -366,7 +362,6 @@ def inject_lumus_css():
             color: #FFFFFF;
         }
 
-        /* Cartão de Login */
         .lumus-login-box {
             background: #FFFFFF;
             border: 1px solid #E2E8F0;
@@ -376,7 +371,6 @@ def inject_lumus_css():
             margin-top: 2rem;
         }
 
-        /* Rodapé institucional escuro */
         .lumus-footer {
             background: #0B1320;
             color: #94A3B8;
@@ -391,32 +385,31 @@ def inject_lumus_css():
             font-size: 0.82rem;
         }
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
-def render_lumus_logo(dark_bg: bool = False) -> str:
+def get_lumus_logo_html(dark_bg: bool = False) -> str:
     text_color = "#FFFFFF" if dark_bg else "#0F172A"
     sub_color = "#94A3B8" if dark_bg else "#64748B"
-    return f"""
-    <div style="display:flex; align-items:center; gap:0.7rem;">
-        <div style="width:42px; height:42px; border-radius:10px; background:linear-gradient(135deg, #10B981 0%, #059669 100%); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 14px rgba(16,185,129,0.28);">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" fill="#FFFFFF"/>
-            </svg>
-        </div>
-        <div>
-            <div style="font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:1.25rem; letter-spacing:0.03em; color:{text_color}; line-height:1;">LUMUS</div>
-            <div style="font-size:0.62rem; font-weight:700; letter-spacing:0.14em; color:{sub_color}; margin-top:2px;">ENGENHARIA ELÉTRICA</div>
-        </div>
-    </div>
-    """
+    return (
+        f'<div style="display:flex; align-items:center; gap:0.7rem;">'
+        f'<div style="width:42px; height:42px; border-radius:10px; background:linear-gradient(135deg, #10B981 0%, #059669 100%); display:flex; align-items:center; justify-content:center; box-shadow:0 6px 14px rgba(16,185,129,0.28);">'
+        f'<svg width="22" height="22" viewBox="0 0 24 24" fill="none">'
+        f'<path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" fill="#FFFFFF"/>'
+        f'</svg>'
+        f'</div>'
+        f'<div>'
+        f'<div style="font-family:\'Plus Jakarta Sans\',sans-serif; font-weight:800; font-size:1.25rem; letter-spacing:0.03em; color:{text_color}; line-height:1;">LUMUS</div>'
+        f'<div style="font-size:0.62rem; font-weight:700; letter-spacing:0.14em; color:{sub_color}; margin-top:2px;">ENGENHARIA ELÉTRICA</div>'
+        f'</div>'
+        f'</div>'
+    )
 
 
 def render_lumus_header(cliente: str, subtitulo: str, badge: str = "AUDITORIA TARIFÁRIA & EFICIÊNCIA ENERGÉTICA"):
-    logo_html = render_lumus_logo(dark_bg=False)
-    st.markdown(
+    logo_html = get_lumus_logo_html(dark_bg=False)
+    render_html(
         f"""
         <div class="lumus-hero">
             <div>
@@ -426,36 +419,34 @@ def render_lumus_header(cliente: str, subtitulo: str, badge: str = "AUDITORIA TA
             </div>
             <div>{logo_html}</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
 def render_mint_kpi(valor: str, rotulo: str, detalhe: str = ""):
     detalhe_html = f'<div class="lumus-mint-delta">{detalhe}</div>' if detalhe else ""
-    st.markdown(
+    render_html(
         f"""
         <div class="lumus-mint-card">
             <div class="lumus-mint-value">{valor}</div>
             <div class="lumus-mint-label">{rotulo}</div>
             {detalhe_html}
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
 def render_forest_impact(titulo_normal: str, titulo_destaque: str, subtitulo: str, itens: list):
     cards_html = ""
     for item in itens:
-        cards_html += f"""
-        <div class="lumus-forest-card">
-            <div class="lumus-forest-num">{item['valor']}</div>
-            <div class="lumus-forest-sub">{item['titulo']}</div>
-            <div class="lumus-forest-desc">{item.get('desc', '')}</div>
-        </div>
-        """
-    st.markdown(
+        cards_html += (
+            f'<div class="lumus-forest-card">'
+            f'<div class="lumus-forest-num">{item["valor"]}</div>'
+            f'<div class="lumus-forest-sub">{item["titulo"]}</div>'
+            f'<div class="lumus-forest-desc">{item.get("desc", "")}</div>'
+            f'</div>'
+        )
+    render_html(
         f"""
         <div class="lumus-forest-section">
             <div style="font-size:0.72rem; font-weight:700; letter-spacing:0.1em; color:#34D399; text-transform:uppercase;">CONSOLIDADO TÉCNICO-FINANCEIRO</div>
@@ -463,8 +454,7 @@ def render_forest_impact(titulo_normal: str, titulo_destaque: str, subtitulo: st
             <p style="color:#CBD5E1; font-size:0.9rem; margin:0;">{subtitulo}</p>
             <div class="lumus-forest-grid">{cards_html}</div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -500,8 +490,8 @@ def aplicar_tema_plotly(fig: go.Figure, titulo: str = "") -> go.Figure:
 
 
 def render_lumus_footer():
-    logo_dark = render_lumus_logo(dark_bg=True)
-    st.markdown(
+    logo_dark = get_lumus_logo_html(dark_bg=True)
+    render_html(
         f"""
         <div class="lumus-footer">
             <div>
@@ -513,8 +503,7 @@ def render_lumus_footer():
                 <div>+250 projetos entregues · +130 clientes atendidos · +R$ 5 milhões economizados</div>
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 
@@ -527,8 +516,8 @@ def verificar_autenticacao() -> bool:
 
     col_esq, col_centro, col_dir = st.columns([1, 1.35, 1])
     with col_centro:
-        logo_html = render_lumus_logo(dark_bg=False)
-        st.markdown(
+        logo_html = get_lumus_logo_html(dark_bg=False)
+        render_html(
             f"""
             <div class="lumus-login-box">
                 <div style="margin-bottom:1.1rem;">{logo_html}</div>
@@ -538,8 +527,7 @@ def verificar_autenticacao() -> bool:
                     Insira a credencial técnica fornecida pela <b>LUMUS Engenharia Elétrica</b> para acessar os indicadores das unidades de Natal (Tirol) e Cruzeta.
                 </p>
             </div>
-            """,
-            unsafe_allow_html=True,
+            """
         )
 
         senha_digitada = st.text_input(
@@ -648,7 +636,6 @@ def carregar_dados_auditoria():
         22800, 21900, 21400, 19800, 18900, 17800, 18400, 20600, 22400, 23600, 23900, 23100,
         22500, 21700, 21200, 19600, 18700, 17900, 18500, 20800, 22600, 23800, 23300,
     ]
-    # Inversor 2 apresenta degradação progressiva acentuada a partir do 2º semestre de 2025
     geracao_inv2_cruzeta = [
         22400, 21500, 20900, 19300, 18200, 16900, 16400, 17200, 17800, 17900, 17400, 16500,
         15600, 14800, 14100, 13200, 12400, 11800, 11900, 12600, 13100, 13400, 12900,
@@ -658,7 +645,7 @@ def carregar_dados_auditoria():
         7300, 7050, 6900, 6400, 6150, 5850, 6000, 6700, 7250, 7650, 7500,
     ]
 
-    # Saldo acumulado de créditos SCEE (kWh) — mostra o esgotamento progressivo desde Jan/2025
+    # Saldo acumulado de créditos SCEE (kWh)
     saldo_creditos_scee = [
         48500, 46200, 43100, 40500, 38400, 36800, 35100, 32900, 29800, 26100, 21900, 17800,
         14200, 10800, 7400, 4500, 2100, 650, 0, 0, 0, 0, 0,
@@ -699,7 +686,7 @@ def carregar_dados_auditoria():
     df["Fatura_Total_Global_BRL"] = df["Fatura_441_BRL"] + df["Fatura_429_BRL"] + df["Fatura_Cruzeta_BRL"]
     df["Perda_Inv2_kWh"] = (df["Geracao_Inv1_Cruzeta_kWh"] - df["Geracao_Inv2_Cruzeta_kWh"]).clip(lower=0)
 
-    # Tabela das 6 Frentes Estratégicas (Soma exata = R$ 66.750,48/ano)
+    # Tabela das 6 Frentes Estratégicas (Soma = R$ 66.750,48/ano)
     df_frentes = pd.DataFrame([
         {
             "Frente": "Frente 01 · Demanda Ativa (Rua Açu 441)",
@@ -757,7 +744,6 @@ def carregar_dados_auditoria():
         },
     ])
 
-    # Tabela detalhada de inconsistências de faturamento Cosern
     df_inconsistencias = pd.DataFrame([
         {
             "Competência": "Out/2025",
@@ -822,7 +808,7 @@ df, df_frentes, df_inconsistencias = carregar_dados_auditoria()
 # BARRA LATERAL (FILTROS E PARÂMETROS DE SIMULAÇÃO)
 # ------------------------------------------------------------------------------
 with st.sidebar:
-    st.markdown(render_lumus_logo(dark_bg=False), unsafe_allow_html=True)
+    render_html(get_lumus_logo_html(dark_bg=False))
     st.markdown("---")
     st.markdown("### 🎛️ Filtros da Auditoria")
 
@@ -882,7 +868,6 @@ with st.sidebar:
         st.session_state["autenticado"] = False
         st.rerun()
 
-# Aplica filtro de ano
 if ano_filtro:
     sufixos = tuple(f"/{a[-2:]}" for a in ano_filtro)
     df_filtrado = df[df["Mês"].str.endswith(sufixos)].copy()
@@ -903,7 +888,7 @@ render_lumus_header(
 # ------------------------------------------------------------------------------
 # CARDS KPI EM VERDE MENTA (#ECFDF5)
 # ------------------------------------------------------------------------------
-economia_total_anual = df_frentes["Economia_Anual_BRL"].sum()  # R$ 66.750,48
+economia_total_anual = df_frentes["Economia_Anual_BRL"].sum()
 fatura_media_periodo = df_filtrado["Fatura_Total_Global_BRL"].mean()
 geracao_total_mwh = df_filtrado["Geracao_Solar_Global_kWh"].sum() / 1000.0
 perda_inv2_mwh = df_filtrado["Perda_Inv2_kWh"].sum() / 1000.0
@@ -951,7 +936,7 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 # ABA 1: PLANO DE AÇÃO (6 FRENTES ESTRATÉGICAS)
 # ==============================================================================
 with tab1:
-    st.markdown(
+    render_html(
         """
         <div class="lumus-card">
             <span class="lumus-tag">3 Unidades Consumidoras</span>
@@ -961,8 +946,7 @@ with tab1:
                 ✔ Potencial de economia anual identificado: R$ 66.750,48/ano com payback imediato nas frentes contratuais
             </div>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     col_graf_frentes, col_resumo_frentes = st.columns([1.35, 1])
@@ -1006,7 +990,7 @@ with tab1:
             if idx + offset < len(df_frentes):
                 row = df_frentes.iloc[idx + offset]
                 with col_atual:
-                    st.markdown(
+                    render_html(
                         f"""
                         <div class="lumus-front-card">
                             <div class="lumus-front-header">
@@ -1019,15 +1003,14 @@ with tab1:
                                 <b>Ação Recomendada:</b> {row['Acao_Recomendada']}
                             </div>
                         </div>
-                        """,
-                        unsafe_allow_html=True,
+                        """
                     )
 
 # ==============================================================================
 # ABA 2: ANÁLISE TARIFÁRIA & DEMANDA CONTRATADA (RUA AÇU 441)
 # ==============================================================================
 with tab2:
-    st.markdown(
+    render_html(
         """
         <div class="lumus-card">
             <span class="lumus-tag">Unidade Tirol — Rua Açu 441</span>
@@ -1038,12 +1021,10 @@ with tab2:
                 O pico máximo registrado na Unidade 441 desde janeiro de 2025 foi de <b>139 kW</b> (Mar/2026), mantendo uma folga ociosa paga mensalmente até os <b>155 kW</b> contratados. Paralelamente, a ausência de demanda de injeção contratada expõe a unidade a tarifas de ultrapassagem de injeção até <b>11 kW</b>.
             </p>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
-    # Cálculos do Simulador de Demanda (Rua Açu 441)
-    tarifa_demanda_kw = 28.50  # R$/kW-mês referência Grupo A Verde Cosern
+    tarifa_demanda_kw = 28.50
     tolerancia_ultrapassagem = 1.05
     limite_sem_multa = demanda_ativa_sim * tolerancia_ultrapassagem
 
@@ -1136,13 +1117,12 @@ with tab2:
 # ABA 3: FATOR DE POTÊNCIA & BANCO DE CAPACITORES
 # ==============================================================================
 with tab3:
-    st.markdown(
+    render_html(
         """
         <div class="lumus-alert-banner">
             <b>⚠️ Diagnóstico Crítico — Unidade Rua Açu 441:</b> O fator de potência operou abaixo do limite regulatório da ANEEL (<b>0,92</b>) em 22 dos 23 meses auditados, atingindo <b>0,87</b>. É obrigatória a <b>vistoria presencial do banco de capacitores</b> (verificação de contactores, fusíveis NH, células capacitivas desarmadas e controlador automático).
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     col_fp1, col_fp2 = st.columns([1.4, 1])
@@ -1202,7 +1182,7 @@ with tab3:
             use_container_width=True,
         )
 
-    st.markdown(
+    render_html(
         """
         <div class="lumus-card">
             <h4 style="margin-top:0;">📋 Checklist de Vistoria Presencial — Banco de Capacitores (Rua Açu 441)</h4>
@@ -1213,15 +1193,14 @@ with tab3:
                 <li><b>Impacto financeiro:</b> eliminação integral de <b>R$ 11.400,00/ano</b> em multas por excedente reativo.</li>
             </ul>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
 # ==============================================================================
 # ABA 4: USINAS SOLARES (UNISOL PB 324 kWp & NATAL) + RATEIO SCEE
 # ==============================================================================
 with tab4:
-    st.markdown(
+    render_html(
         """
         <div class="lumus-card">
             <span class="lumus-tag">Usina Cruzeta — UNISOL PB (324 kWp)</span>
@@ -1232,8 +1211,7 @@ with tab4:
                 A integração entre faturas Cosern e telemetria <b>iSolarCloud</b> revelou dois pontos críticos: (1) <b>queda severa de desempenho no Inversor 2</b> da usina de Cruzeta e (2) <b>esgotamento total do banco de créditos SCEE</b> em meados de 2026, elevando bruscamente o valor das faturas nas três unidades.
             </p>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     col_solar1, col_solar2 = st.columns(2)
@@ -1309,7 +1287,6 @@ with tab4:
             use_container_width=True,
         )
 
-    # Balanço Energético Global: Geração vs Consumo
     fig_balanco = go.Figure()
     fig_balanco.add_trace(
         go.Bar(
@@ -1355,7 +1332,7 @@ with tab4:
 # ABA 5: AUDITORIA DE FATURAS COSERN & EXPORTAÇÃO
 # ==============================================================================
 with tab5:
-    st.markdown(
+    render_html(
         """
         <div class="lumus-card">
             <h4 style="margin-top:0;">🧾 Inconsistências de Faturamento e Parcelamentos Auditados (Cosern)</h4>
@@ -1363,8 +1340,7 @@ with tab5:
                 Relação de lançamentos atípicos, falhas de compensação SCEE e parcelamentos sem justificativa identificados nas faturas desde 2025, passíveis de contestação formal junto à Neoenergia Cosern.
             </p>
         </div>
-        """,
-        unsafe_allow_html=True,
+        """
     )
 
     st.dataframe(df_inconsistencias, use_container_width=True, hide_index=True)
