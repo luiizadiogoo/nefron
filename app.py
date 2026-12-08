@@ -475,13 +475,6 @@ with st.sidebar:
     unidade = st.selectbox("Unidade consumidora", list(COL_FATURA.keys()))
     anos = st.multiselect("Período", ["2025", "2026"], default=["2025", "2026"])
 
-    st.markdown("### Simulador")
-    dem_sim = st.slider("Demanda ativa contratada — 441 (kW)", 120, 165, 140, 1,
-                        help="Atual: 155 kW · Recomendado: 140 kW")
-    inj_sim = st.slider("Demanda de injeção — 441 (kW)", 0, 20, 11, 1,
-                        help="Atual: 0 kW · Recomendado: 11 kW")
-    rec_inv2 = st.slider("Recuperação do Inversor 2 (%)", 0, 100, 100, 10,
-                         help="Quanto da perda de geração do Inversor 2 (UNISOL PB 324 kWp) será recuperado")
 
     st.markdown("### Dados")
     upload = st.file_uploader("Atualizar base (.xlsx ou .csv)", type=["xlsx", "csv"],
